@@ -17,7 +17,7 @@ Salinan dokumen ini harus identik di bbb-api, web-app, dan web-dashboard. Tambah
 - Daftar peserta memiliki CTA Detail: modal desktop / bottom sheet mobile, read-only, menampilkan identitas dan jawaban sesuai snapshot pendaftaran.
 - Duplikasi menyalin definisi form ke draf baru dengan ID field/opsi baru, tanpa peserta/jawaban/lock sumber.
 - Duplikat Kegiatan memakai warning; Batalkan Kegiatan memakai danger. Konfirmasi pembatalan dan permission existing tetap berlaku.
-- Export custom answers dan edit jawaban setelah submit di luar scope awal.
+- Edit jawaban setelah submit di luar scope awal. Export peserta (CSV) menyertakan jawaban custom sebagai kolom tambahan (lihat admin-events.md).
 
 ### Batas yang disetujui pemilik pada tahap 2
 
@@ -107,7 +107,7 @@ Semua respons sukses JSON tetap { data: ... }. Endpoint mutasi existing memperta
 - Nama/email pada submit member (termasuk admin memilih member) tidak diterima sebagai override; server menggunakan identitas DB dalam transaksi. Bila profil berubah sejak prefill, snapshot memakai identitas saat submit.
 - Endpoint publik tetap anonim: tidak memuat identitas member dari token, tidak mengubah tamu menjadi member berdasarkan email. Autofill terkunci berlaku di alur dashboard member. Link meeting tetap tidak boleh masuk respons publik.
 - Detail peserta memeriksa relasi participantId dengan eventId; mismatch, unknown, malformed atau registrasi cancelled -> 404 `{ message: "Data tidak ditemukan." }`, tanpa membocorkan jawaban kegiatan lain. Respons tidak memuat bukti consent (consent_evidence berisi adminId) dan tidak ada di list peserta. Tidak mengirim semua jawaban pada list peserta. Riwayat cancelled tetap mengikuti aturan list existing, bukan akses baru yang ditebak.
-- Belum ada endpoint PUT/PATCH jawaban, endpoint export jawaban, atau permission baru. Kode middleware harus menambahkan pemetaan eksplisit route baru; unknown route tetap default deny.
+- Belum ada endpoint PUT/PATCH jawaban, endpoint khusus export jawaban (jawaban ikut di export peserta), atau permission baru. Kode middleware harus menambahkan pemetaan eksplisit route baru; unknown route tetap default deny.
 - Detail identitas/form tidak boleh dijadikan jalur menambah peserta ke kegiatan yang tidak eligible. Eligibility diperiksa ulang saat POST; GET tidak memesan kursi.
 
 Contoh submit member (ID ilustratif, bukan fixture credential):
