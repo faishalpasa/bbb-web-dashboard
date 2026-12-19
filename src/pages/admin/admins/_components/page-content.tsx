@@ -29,6 +29,11 @@ export const PageContent = () => {
         isDeactivating,
         closeDeactivate,
         confirmDeactivate,
+        cancellingInvitation,
+        cancelInvitationError,
+        isCancellingInvitation,
+        closeCancelInvitation,
+        confirmCancelInvitation,
         reload,
         roleOptions,
         roleOptionsError,
@@ -217,13 +222,26 @@ export const PageContent = () => {
                 isDestructive
                 data-test-id="admins_dialog_deactivate"
             />
+            <ConfirmationDialog
+                open={can(P.ADMIN_INVITE) && cancellingInvitation !== null}
+                onClose={closeCancelInvitation}
+                onConfirm={() => void confirmCancelInvitation()}
+                title="Batalkan undangan admin?"
+                description={`Semua link undangan untuk ${cancellingInvitation?.email ?? ''} akan berhenti berlaku. Kamu bisa mengirim undangan baru dengan alamat email yang benar.`}
+                confirmLabel="Batalkan undangan"
+                cancelLabel="Kembali"
+                isSubmitting={isCancellingInvitation}
+                error={cancelInvitationError}
+                isDestructive
+                data-test-id="admins_dialog_cancel_invitation"
+            />
         </div>
     );
 };
 
 const RowActions = ({ admin }: { admin: ReturnType<typeof usePageContext>['admins'][number] }) => {
     const { can } = usePermissions();
-    const { openRoleChange, pendingResendId, resendInvitation } = usePageContext();
+    const { openRoleChange, openCancelInvitation, pendingResendId, resendInvitation } = usePageContext();
     return (
         <div className="flex flex-wrap items-center gap-2 md:justify-end">
             <RowAction admin={admin} />
@@ -250,6 +268,19 @@ const RowActions = ({ admin }: { admin: ReturnType<typeof usePageContext>['admin
                     data-test-id={`admins_button_role_${admin.id}`}
                 >
                     Ubah Role
+                </Button>
+            )}
+            {can(P.ADMIN_INVITE) && admin.actions.canCancelInvitation && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="bg-card text-destructive hover:text-destructive"
+                    disabled={pendingResendId === admin.id}
+                    onClick={() => openCancelInvitation(admin)}
+                    data-test-id={`admins_button_cancel_invitation_${admin.id}`}
+                >
+                    Batalkan undangan
                 </Button>
             )}
         </div>

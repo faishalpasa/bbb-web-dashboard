@@ -17,6 +17,7 @@ Semua endpoint di bawah, kecuali undangan, butuh sesi **superadmin**: tanpa sesi
 | `POST` | `/api/admin/admins/{id}/deactivate` | -> `AdminAccount`; `422` bila diri sendiri atau bukan aktif |
 | `POST` | `/api/admin/admins/{id}/activate` | -> `AdminAccount`; `422` bila bukan nonaktif |
 | `POST` | `/api/admin/admins/{id}/resend-invitation` | -> `AdminAccount & { invitationPath }`; `422` bila bukan `invited` |
+| `DELETE` | `/api/admin/admins/{id}/invitation` | `204`; membatalkan undangan admin berstatus `invited`. Semua link lama menjadi tidak valid, email bisa diundang ulang, dan pembatalan dicatat di log. Izin `admin-invite` dan batas pengelolaan role sama dengan kirim ulang. `422` bila akun sudah diaktifkan dan `404` bila ID tidak ada. |
 | `GET` | `/api/admin/audit-logs?type&page&perPage` | `{ items: AuditLogEntry[], meta, types }` |
 | `GET` | `/api/admin/invitations/{token}` | `{ name, email, role, invitedBy }` (tanpa sesi) |
 | `POST` | `/api/admin/invitations/{token}/accept` | `{ password }` -> `AdminSession` dan sesi admin dimulai (tanpa sesi sebelumnya) |
@@ -54,7 +55,7 @@ interface AdminAccount {
     role: { value: 'superadmin' | 'admin'; label: string };
     status: { value: 'active' | 'inactive' | 'invited'; label: string };
     isCurrentUser: boolean;
-    actions: { canDeactivate: boolean; canActivate: boolean; canResendInvitation: boolean; canChangeRole: boolean };
+    actions: { canDeactivate: boolean; canActivate: boolean; canResendInvitation: boolean; canCancelInvitation: boolean; canChangeRole: boolean };
 }
 ```
 
@@ -65,7 +66,7 @@ interface AdminAccount {
 ## Undangan
 
 - Link di email membuka `/invitation?token=...` di dashboard; halaman membaca token sekali, menghapusnya dari URL, dan menyimpannya hanya di memori.
-- Token yang tidak bisa dipakai dibalas `422 { message, code, adminWhatsappUrl }` dengan `code` `token_expired`, `token_used`, atau `token_invalid`; `adminWhatsappUrl` (`https://wa.me/...` atau `null`) berasal dari Pengaturan.
+- Token yang tidak bisa dipakai dibalas `422 { message, code, adminWhatsappUrl }` dengan `code` `token_expired`, `token_used`, atau `token_invalid`; `adminWhatsappUrl` (`https://api.whatsapp.com/send/?phone=...&text=` atau `null`) berasal dari Pengaturan.
 - Token berupa 64 karakter acak; hanya hash SHA-256 yang disimpan. Berlaku 7 hari (tepat pada waktu kedaluwarsa sudah mati) dan sekali pakai; memakai satu link mengakhiri semua link lain untuk admin yang sama. Urutan penolakan: tidak dikenal atau admin tidak ada `token_invalid`, sudah dipakai `token_used`, admin tidak lagi berstatus diundang `token_invalid`, lewat waktu `token_expired`. Link dibuka tanpa sesi apa pun; penerima tidak perlu sesi pengundang. Token ajaib `expired`/`used` dari fase dummy sudah tidak ada: tokennya sembarang string tidak dikenal menjadi `token_invalid`.
 - Password minimal 8 karakter. Setelah aktif, admin masuk dengan email dan password (desain 13b menyebut juga Google; belum dibuat karena login admin hanya email + password).
 
