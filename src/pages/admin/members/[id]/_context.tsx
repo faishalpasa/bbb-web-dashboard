@@ -3,17 +3,18 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { toast } from '@/components/ui/toast';
 import { ROUTES } from '@/constants/route';
-import { useClientPagination, type ClientPagination } from '@/hooks/useClientPagination';
 import { deleteMember, getMember, postActivateMember, postDeactivateMember, postMemberResetPassword, putMemberNote } from '@/services/member';
 import type { LoadFailure } from '@/types/api';
-import type { MemberDetail, MemberHistoryItem } from '@/types/member';
+import type { MemberDetail } from '@/types/member';
 import { errorMessage, toLoadFailure } from '@/utils/error';
+
+import { useMemberHistory } from './useMemberHistory';
 
 type StatusDialog = 'deactivate' | 'activate' | null;
 
 interface PageContextValue {
     member: MemberDetail | null;
-    historyPagination: ClientPagination<MemberHistoryItem>;
+    history: ReturnType<typeof useMemberHistory>;
     failure: LoadFailure | null;
     isLoading: boolean;
     note: string;
@@ -45,7 +46,7 @@ export const PageContextProvider = ({ children }: PropsWithChildren) => {
     const { memberId } = useParams({ strict: false });
     const navigate = useNavigate();
     const [member, setMember] = useState<MemberDetail | null>(null);
-    const historyPagination = useClientPagination(member?.history ?? [], memberId);
+    const [historyVersion, setHistoryVersion] = useState(0);
     const [failure, setFailure] = useState<LoadFailure | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [note, setNote] = useState('');
@@ -60,6 +61,7 @@ export const PageContextProvider = ({ children }: PropsWithChildren) => {
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [reloadToken, setReloadToken] = useState(0);
+    const history = useMemberHistory(member?.id, reloadToken + historyVersion);
 
     useEffect(() => {
         if (!memberId) return;
@@ -129,6 +131,7 @@ export const PageContextProvider = ({ children }: PropsWithChildren) => {
 
             setMember(response.data);
             setStatusDialog(null);
+            setHistoryVersion((value) => value + 1);
             toast.add({ type: 'success', title: statusDialog === 'activate' ? 'Member diaktifkan kembali.' : 'Member dinonaktifkan.' });
         } catch (error) {
             setStatusError(errorMessage(error));
@@ -157,7 +160,7 @@ export const PageContextProvider = ({ children }: PropsWithChildren) => {
     const value = useMemo<PageContextValue>(
         () => ({
             member,
-            historyPagination,
+            history,
             failure,
             isLoading,
             note,
@@ -190,7 +193,7 @@ export const PageContextProvider = ({ children }: PropsWithChildren) => {
         }),
         [
             member,
-            historyPagination,
+            history,
             failure,
             isLoading,
             note,

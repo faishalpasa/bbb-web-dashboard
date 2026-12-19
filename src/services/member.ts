@@ -1,12 +1,21 @@
-import type { ApiEnvelope, ServiceResponse } from '@/types/api';
-import type { MemberCreateInput, MemberDetail, MemberEditInput, MemberList, MemberListQuery, MemberOptions } from '@/types/member';
+import type { ApiEnvelope, PaginatedCollection, ServiceResponse } from '@/types/api';
+import type {
+    MemberCreateInput,
+    MemberDetail,
+    MemberEditInput,
+    MemberHistoryItem,
+    MemberHistoryQuery,
+    MemberList,
+    MemberListQuery,
+    MemberOptions,
+} from '@/types/member';
 import { axiosClient } from '@/utils/api';
 import { toServiceError } from '@/utils/error';
 
 type MemberFilterQuery = Omit<MemberListQuery, 'page'>;
 
 // Empty filters are left out so the URL only carries what the admin chose.
-const compactParams = (query: Partial<MemberListQuery>): Record<string, string | number> =>
+const compactParams = (query: Partial<MemberListQuery> | MemberHistoryQuery): Record<string, string | number> =>
     Object.fromEntries(Object.entries(query).filter(([, value]) => value !== '' && value !== undefined));
 
 export const getMembers = async (query: MemberListQuery): Promise<ServiceResponse<MemberList>> => {
@@ -42,6 +51,21 @@ export const getMembersExport = async (query: MemberFilterQuery): Promise<Servic
 export const getMember = async (memberId: string): Promise<ServiceResponse<MemberDetail>> => {
     try {
         const { data } = await axiosClient.get<ApiEnvelope<MemberDetail>>(`/admin/members/${memberId}`);
+
+        return { data: data.data, status: true };
+    } catch (error) {
+        throw toServiceError(error);
+    }
+};
+
+export const getMemberHistory = async (
+    memberId: string,
+    query: MemberHistoryQuery,
+): Promise<ServiceResponse<PaginatedCollection<MemberHistoryItem>>> => {
+    try {
+        const { data } = await axiosClient.get<ApiEnvelope<PaginatedCollection<MemberHistoryItem>>>(`/admin/members/${memberId}/history`, {
+            params: compactParams(query),
+        });
 
         return { data: data.data, status: true };
     } catch (error) {

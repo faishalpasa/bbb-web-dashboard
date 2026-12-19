@@ -5,7 +5,7 @@ import { PERMISSIONS as P } from '@/constants/permission';
 import { useClientPagination, type ClientPagination } from '@/hooks/useClientPagination';
 import { usePermissions } from '@/hooks/usePermissions';
 import { getAdminRoleOptions, putAdminRole } from '@/services/role';
-import { getAdmins, postActivateAdmin, postDeactivateAdmin, postResendAdminInvitation } from '@/services/superadmin';
+import { deleteAdminInvitation, getAdmins, postActivateAdmin, postDeactivateAdmin, postResendAdminInvitation } from '@/services/superadmin';
 import type { LoadFailure } from '@/types/api';
 import type { AdminRoleSummary } from '@/types/auth';
 import type { AdminAccount } from '@/types/superadmin';
@@ -22,6 +22,12 @@ interface PageContextValue {
     isDeactivating: boolean;
     pendingActivationId: string | null;
     pendingResendId: string | null;
+    cancellingInvitation: AdminAccount | null;
+    cancelInvitationError: string | null;
+    isCancellingInvitation: boolean;
+    openCancelInvitation: (admin: AdminAccount) => void;
+    closeCancelInvitation: () => void;
+    confirmCancelInvitation: () => Promise<void>;
     roleOptions: AdminRoleSummary[];
     roleOptionsError: string | null;
     isLoadingRoles: boolean;
@@ -65,6 +71,9 @@ export const PageContextProvider = ({ children }: PropsWithChildren) => {
     const [isDeactivating, setIsDeactivating] = useState(false);
     const [pendingActivationId, setPendingActivationId] = useState<string | null>(null);
     const [pendingResendId, setPendingResendId] = useState<string | null>(null);
+    const [cancellingInvitation, setCancellingInvitation] = useState<AdminAccount | null>(null);
+    const [cancelInvitationError, setCancelInvitationError] = useState<string | null>(null);
+    const [isCancellingInvitation, setIsCancellingInvitation] = useState(false);
     const [reloadToken, setReloadToken] = useState(0);
 
     useEffect(() => {
@@ -175,6 +184,24 @@ export const PageContextProvider = ({ children }: PropsWithChildren) => {
         }
     }, [changingRole, nextRoleId, isChangingRole, isLoadingRoles, roleOptions]);
 
+    const confirmCancelInvitation = useCallback(async () => {
+        if (!cancellingInvitation || isCancellingInvitation) return;
+
+        setIsCancellingInvitation(true);
+        setCancelInvitationError(null);
+        try {
+            await deleteAdminInvitation(cancellingInvitation.id);
+            setAdmins((current) => current.filter((admin) => admin.id !== cancellingInvitation.id));
+            setCancellingInvitation(null);
+            setNotice({ tone: 'success', text: `Undangan untuk ${cancellingInvitation.email} dibatalkan.` });
+        } catch (error) {
+            setCancelInvitationError(errorMessage(error));
+            setReloadToken((token) => token + 1);
+        } finally {
+            setIsCancellingInvitation(false);
+        }
+    }, [cancellingInvitation, isCancellingInvitation]);
+
     const value = useMemo<PageContextValue>(
         () => ({
             admins,
@@ -212,6 +239,15 @@ export const PageContextProvider = ({ children }: PropsWithChildren) => {
             activate,
             pendingResendId,
             resendInvitation,
+            cancellingInvitation,
+            cancelInvitationError,
+            isCancellingInvitation,
+            openCancelInvitation: (admin) => {
+                setCancelInvitationError(null);
+                setCancellingInvitation(admin);
+            },
+            closeCancelInvitation: () => setCancellingInvitation(null),
+            confirmCancelInvitation,
             reload: () => setReloadToken((token) => token + 1),
         }),
         [
@@ -236,6 +272,10 @@ export const PageContextProvider = ({ children }: PropsWithChildren) => {
             activate,
             pendingResendId,
             resendInvitation,
+            cancellingInvitation,
+            cancelInvitationError,
+            isCancellingInvitation,
+            confirmCancelInvitation,
         ],
     );
 

@@ -83,6 +83,14 @@ export const postResendAdminInvitation = async (adminId: string): Promise<Servic
     }
 };
 
+export const deleteAdminInvitation = async (adminId: string): Promise<void> => {
+    try {
+        await axiosClient.delete(`/admin/admins/${adminId}/invitation`);
+    } catch (error) {
+        throw toServiceError(error);
+    }
+};
+
 export const getAuditLogs = async (query: AuditLogQuery): Promise<ServiceResponse<AuditLogList>> => {
     try {
         const { data } = await axiosClient.get<ApiEnvelope<AuditLogList>>('/admin/audit-logs', {
