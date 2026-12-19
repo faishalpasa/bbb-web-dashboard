@@ -17,6 +17,7 @@ Status: **di MySQL** untuk artboard 9a-9e. Diimplementasi di `bbb-api` dan dipak
 | `GET` | `/api/admin/members/export` | `text/csv` (filter sama dengan list, tanpa paginasi) |
 | `POST` | `/api/admin/members` | `MemberCreateInput` -> `MemberDetail` (`201`) |
 | `GET` | `/api/admin/members/{id}` | `MemberDetail` (`404` bila tidak ada) |
+| `GET` | `/api/admin/members/{id}/history` | `{ items: MemberDetail['history'], meta }` (`404` bila member tidak ada) |
 | `PUT` | `/api/admin/members/{id}` | `MemberEditInput` -> `MemberDetail` |
 | `POST` | `/api/admin/members/{id}/deactivate` | -> `MemberDetail`; `422` bila sudah nonaktif |
 | `POST` | `/api/admin/members/{id}/activate` | -> `MemberDetail`; `422` bila bukan nonaktif |
@@ -78,11 +79,15 @@ interface MemberDetail {
     joinedAt: string;
     consent: { rulesVersion: string; acceptedAt: string } | null;
     statistics: { joined: number; attended: number; absent: number };
-    history: { eventId: string; title: string; startsAt: string; status: { value: 'registered' | 'present' | 'absent'; label: string } }[];
+    history: { eventId: string; title: string; startsAt: string | null; status: { value: 'registered' | 'present' | 'absent'; label: string } }[];
     note: string;
     actions: { canEdit: boolean; canResetPassword: boolean; canDeactivate: boolean; canActivate: boolean; canDelete: boolean };
 }
 ```
+
+## Riwayat kegiatan
+
+`GET /api/admin/members/{id}/history` membutuhkan `member-view` dan mencari di seluruh riwayat member. Query opsional `search` mencari judul, `status` menerima `registered`, `present`, atau `absent`, dan `dateFrom` / `dateTo` mencakup tanggal mulai kegiatan dalam WIB (`YYYY-MM-DD`). `page` minimal 1, `perPage` antara 1 dan 100 (default 25). Hasil diurutkan dari kegiatan terbaru, mengecualikan pendaftaran yang dibatalkan dan kegiatan yang dihapus. `meta` memuat `currentPage`, `lastPage`, `perPage`, dan `total` setelah filter. Respons detail member tetap menyertakan maksimal 50 riwayat terbaru dan angka statistik seluruh riwayat.
 
 ## Input
 

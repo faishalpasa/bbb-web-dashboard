@@ -8,6 +8,18 @@ export type MemberSortDirection = 'asc' | 'desc';
 
 export type MemberHistoryStatus = 'registered' | 'present' | 'absent';
 
+export interface MemberHistoryFilters {
+    search: string;
+    status: string;
+    dateFrom: string;
+    dateTo: string;
+}
+
+export interface MemberHistoryQuery extends MemberHistoryFilters {
+    page: number;
+    perPage: number;
+}
+
 export interface MemberListItem {
     id: Identifier;
     memberNumber: string | null;
@@ -54,7 +66,7 @@ export interface MemberOptions {
 export interface MemberHistoryItem {
     eventId: Identifier;
     title: string;
-    startsAt: string;
+    startsAt: string | null;
     status: { value: MemberHistoryStatus; label: string };
 }
 
